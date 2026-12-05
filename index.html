@@ -1,0 +1,965 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RPG Sound Deck v1.1 · MIDI compacto</title>
+<style>
+:root{--bg:#1c1e22;--panel:#2a2d33;--panel2:#363a42;--text:#d3d6db;--muted:#8f949d;--blue:#3b82f6;--line:#42464f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 "Segoe UI",system-ui,sans-serif}
+header{display:flex;align-items:center;gap:20px;padding:14px 22px;background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+h1{font-size:19px;margin:0;font-weight:600}
+h2{font-size:16px;margin:0 0 12px;font-weight:600}
+.master{margin-left:auto;display:flex;align-items:center;gap:10px;width:min(360px,60%)}
+section{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;padding-right: 10px;}
+button{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:6px 11px;cursor:pointer;font:inherit}
+button:hover{border-color:var(--blue)}
+button.on{background:var(--blue);border-color:var(--blue);color:#fff}
+button:focus-visible,input:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+input[type=text]{flex:1;min-width:0;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:7px 10px;font:inherit}
+input[type=range]{-webkit-appearance:none;appearance:none;flex:1;min-width:80px;height:6px;border-radius:3px;cursor:pointer;
+background:linear-gradient(var(--blue),var(--blue)) 0/var(--v,50%) 100% no-repeat,var(--line)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:17px;height:17px;border-radius:50%;background:var(--blue);border:2px solid var(--bg)}
+input[type=range]::-moz-range-thumb{width:13px;height:13px;border-radius:50%;background:var(--blue);border:2px solid var(--bg)}
+.row{display:flex;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap}
+.muted{color:var(--muted);font-size:13px}
+#ytbox{aspect-ratio:16/9;width:100%;background:#000;border-radius:8px;overflow:hidden;margin-top:12px}
+#ytbox iframe{width:100%;height:100%}
+#queue li.cur{border-color:var(--blue)}
+#queue li.over{border-style:dashed}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.card{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:12px}
+.card .name{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tm{min-width:84px;text-align:right}
+#board{display:flex;flex-wrap:wrap;gap:18px;padding:18px 22px;align-items:flex-start}
+.w{position:relative;display:flex;flex-direction:column;flex:1 1 400px;min-width:280px;max-width:100%}
+#w-sfx{flex:2 1 520px}
+.w h2{cursor:grab;user-select:none}
+.w h2::after{content:"⋮⋮";color:var(--muted);margin-left:8px;font-weight:400;letter-spacing:-2px}
+.wb {flex: 1 1 auto;min-height: 0;overflow: auto;padding: 3px;margin: -3px;scrollbar-width: thin;scrollbar-color: #606060 transparent;scrollbar-gutter: stable;}
+.wb::-webkit-scrollbar {width: 6px;}
+.wb::-webkit-scrollbar-track {background: transparent;}
+.wb::-webkit-scrollbar-thumb {background: #606060;border-radius: 10px;}
+.wb::-webkit-scrollbar-thumb:hover {background: #909090;}
+.rz{position:absolute;right:3px;bottom:3px;width:22px;height:22px;cursor:nwse-resize;opacity:0;transition:opacity .15s;
+background:linear-gradient(135deg,transparent 48%,var(--muted) 48% 56%,transparent 56% 68%,var(--muted) 68% 76%,transparent 76%)}
+.rz:hover,.w.resizing .rz{opacity:1}
+.w.wdrag{opacity:.45}
+.w.wover{outline:2px dashed var(--blue);outline-offset:3px}
+.wdragging iframe{pointer-events:none}
+.qlist{list-style:none;margin:12px 0 0;padding:0}
+.qlist li{display:flex;align-items:center;gap:8px;min-width:0;padding:8px 10px;border:1px solid var(--line);border-radius:6px;margin-bottom:6px;background:var(--panel2);cursor:pointer}
+.qlist li:hover{background:#474c56}
+.qlist li.cur{background:#25406e;border-color:var(--blue)}
+.qlist li.cur:hover{background:#2c4b82}
+.qlist li.over{border-style:dashed}
+.qlist li button{flex:none}
+.qlist .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qlist li:not(.cur) .ico{display:none}
+.ico{flex:none;width:0;height:0;border-left:9px solid var(--blue);border-top:6px solid transparent;border-bottom:6px solid transparent}
+.card.playing{background:#25406e;border-color:var(--blue)}
+.ib{width:34px;height:34px;padding:0;display:inline-flex;align-items:center;justify-content:center}
+.ib svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tools{position:relative}
+.menu{display:none;position:absolute;left:0;top:calc(100% + 8px);width:min(380px,calc(100vw - 28px));max-height:calc(100vh - 80px);overflow:auto;min-width:250px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px;z-index:20;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+.menu.open{display:block}
+.menu button.danger:hover{border-color:#c0504d;color:#e6a09e}
+.qlist li button{padding:3px 8px;font-size:13px}
+.librow{display:flex;align-items:center;gap:8px;min-width:0;padding:6px 8px;border:1px solid var(--line);border-radius:6px;margin-bottom:5px;background:var(--panel2)}
+.librow.on{border-color:var(--blue)}
+.librow .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.librow button{flex:none;padding:3px 8px;font-size:13px}
+.libh{margin:10px 0 6px;text-transform:uppercase;letter-spacing:.5px;font-size:12px}
+#midiMappings .librow{margin-bottom:6px}
+#midiMappings .midi-label{flex:1;min-width:110px}
+.midi-settings{border-top:1px solid var(--line);padding-top:10px;margin-top:8px}
+.midi-settings summary{cursor:pointer;font-weight:600}
+.midi-settings details{margin-top:8px}
+.midi-settings .row{flex-wrap:nowrap}
+.midi-settings select{max-width:100%}
+.midi-learning-hint{outline:2px solid var(--blue);outline-offset:2px}
+#midiMappings .midi-map{min-width:115px}
+#midiMappings button{flex:none}
+#midiMappings button.learning{background:var(--blue);color:#fff;border-color:var(--blue)}
+#blackout{display:none;position:fixed;inset:0;background:#000;z-index:9999}
+body.black{overflow:hidden}
+body.black #blackout{display:block}
+.drop{border:1px dashed var(--line);border-radius:8px;padding:14px;text-align:center;color:var(--muted);margin-bottom:12px}
+.drop.hot{border-color:var(--blue);color:var(--text)}
+</style>
+</head>
+<body>
+<header>
+  <h1>RPG Sound Deck</h1>
+  <button id="pipb" class="ib" aria-label="Janela flutuante" title="Janela flutuante: move os controles para uma janela separada e deixa esta aba preta para o compartilhamento. Para voltar, feche a janela flutuante ou dê duplo clique na tela preta."><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><rect x="12" y="11" width="7" height="5" rx="1" fill="currentColor" stroke="none"/></svg></button>
+  <div class="tools">
+    <button id="gear" class="ib" aria-label="Ferramentas" title="Ferramentas"><svg viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></button>
+    <div class="menu" id="menu">
+      <p class="muted" id="usage" style="margin:0 0 10px"></p>
+      <details class="midi-settings">
+        <summary>Controladora MIDI</summary>
+        <div class="row" style="margin-top:10px"><button id="midiConnect">Conectar controladora</button><select id="midiInput" aria-label="Entrada MIDI" style="flex:1;min-width:0;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:7px"><option value="">Entrada MIDI</option></select></div>
+        <div class="row"><span class="muted">Saída dos LEDs</span><select id="midiOutput" aria-label="Saída MIDI (LEDs)" style="flex:1;min-width:0;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:7px"><option value="">Nenhuma saída</option></select></div>
+        <p class="muted" id="midiStatus" style="margin:8px 0">Não conectada.</p>
+        <p class="muted" style="margin:0 0 8px">Dica: <b>Shift + clique</b> em um controle do app e depois mova/aperte o controle físico para associar. Seus vínculos ficam salvos neste navegador.</p>
+        <details><summary class="muted">Ver / editar mapeamentos</summary><div id="midiMappings" style="margin-top:8px;max-height:260px;overflow:auto"></div></details>
+      </details>
+      <button id="clr" class="danger" title="Apaga os arquivos, a playlist, os sons, as cenas e a fila do YouTube salvos neste navegador." style="margin-top:12px">Limpar biblioteca</button>
+    </div>
+  </div>
+  <div class="master"><span>Volume geral</span><input type="range" id="mv" min="0" max="100" value="80"></div>
+</header>
+<main id="board">
+  <section class="w" id="w-sc">
+    <h2>Cenas</h2>
+    <div class="row" style="margin-top:0"><input type="text" id="scname" placeholder="Nome da cena"><button id="scsave">Salvar cena atual</button></div>
+    <ul class="qlist" id="sclist"></ul>
+    <p class="muted" id="scempty">Monte a mesa (música, playlist e sons) e salve como uma cena. Ao carregar, a música entra sozinha com fade e os sons ficam parados.</p>
+  </section>
+  <section class="w" id="w-yt">
+    <h2>Música</h2>
+    <div class="row" style="margin-top:0"><input type="text" id="link" placeholder="Cole um ou mais links do YouTube"><button id="add">Adicionar</button></div>
+    <div id="ytbox"><div id="yt"></div></div>
+    <p class="muted" id="ytmsg" style="margin:8px 0 0">Adicione um link para começar. Entre no YouTube com sua conta Premium neste navegador para evitar anúncios.</p>
+    <div class="row">
+      <button id="prev">Anterior</button><button id="pp">Tocar</button><button id="next">Próxima</button>
+      <button id="loopb" class="on">Repetir: só esta faixa</button>
+    </div>
+    <div class="row"><span>Volume</span><input type="range" id="yv" min="0" max="100" value="70"></div>
+    <ul id="queue" class="qlist"></ul>
+    <p class="muted" id="qhint" style="display:none">Arraste para mudar a ordem. Clique no título para tocar.</p>
+  </section>
+  <section class="w" id="w-pl">
+    <h2>Playlist local</h2>
+    <div class="drop" id="pdrop">Arraste músicas aqui ou <button id="ppick">escolher arquivos</button></div>
+    <input type="file" id="pfile" accept="audio/*" multiple hidden>
+    <div class="row"><button id="pprev">Anterior</button><button id="ppp">Tocar</button><button id="pnext">Próxima</button><button id="ploop">Repetir: desligado</button></div>
+    <div class="row"><input type="range" id="pseek" min="0" max="1000" value="0"><span class="muted tm" id="ptime">0:00 / 0:00</span></div>
+    <div class="row"><span>Volume</span><input type="range" id="pvol" min="0" max="100" value="70"></div>
+    <div class="row"><button id="pf" class="on">Fade</button><button id="pm">Abafado</button><button id="pe">Eco</button></div>
+    <ul id="pqueue" class="qlist"></ul>
+    <p class="muted">Arraste para mudar a ordem. Clique no título para tocar. Os efeitos valem para a playlist inteira.</p>
+  </section>
+  <section class="w" id="w-sfx">
+    <h2>Sons</h2>
+    <div class="drop" id="drop">Arraste arquivos de áudio aqui ou <button id="pick">escolher arquivos</button></div>
+    <input type="file" id="file" accept="audio/*" multiple hidden>
+    <div id="grid"></div>
+    <p class="muted" id="empty">Nenhum som ainda. Os arquivos ficam salvos neste navegador.</p>
+  </section>
+  <section class="w" id="w-lib">
+    <h2>Biblioteca</h2>
+    <p class="muted" id="libinfo" style="margin:0"></p>
+    <div id="liblist"></div>
+    <p class="muted" id="libempty">Os arquivos que você enviar aparecem aqui. Tirar da tela não apaga o arquivo; Apagar remove de vez.</p>
+  </section>
+</main>
+<div id="blackout"></div>
+<script>
+let pipDoc=null;
+const $=s=>document.querySelector(s)||(pipDoc&&pipDoc.querySelector(s));
+const fill=r=>r.style.setProperty('--v',(r.value-r.min)/(r.max-r.min)*100+'%');
+document.addEventListener('input',e=>{if(e.target.type==='range')fill(e.target)});
+document.querySelectorAll('input[type=range]').forEach(fill);
+
+/* ---------- Áudio local (Web Audio) ---------- */
+const AC=new (window.AudioContext||window.webkitAudioContext)();
+const master=AC.createGain();master.gain.value=.8;master.connect(AC.destination);
+let mv=.8;
+$('#mv').oninput=e=>{mv=e.target.value/100;master.gain.value=mv;ytApply()};
+const FADE=1.5;
+const fmt=t=>isFinite(t)?Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0'):'0:00';
+
+function chain(a){
+  const src=AC.createMediaElementSource(a),g=AC.createGain(),lp=AC.createBiquadFilter(),
+        dl=AC.createDelay(1),fb=AC.createGain(),wet=AC.createGain();
+  lp.type='lowpass';lp.frequency.value=22000;dl.delayTime.value=.35;fb.gain.value=.4;wet.gain.value=0;g.gain.value=.7;
+  src.connect(g);g.connect(lp);lp.connect(master);
+  lp.connect(dl);dl.connect(fb);fb.connect(dl);dl.connect(wet);wet.connect(master);
+  return {g,
+    muffle:on=>lp.frequency.setTargetAtTime(on?500:22000,AC.currentTime,.1),
+    echo:on=>wet.gain.setTargetAtTime(on?.5:0,AC.currentTime,.1),
+    vol:v=>{g.gain.cancelScheduledValues(AC.currentTime);g.gain.setTargetAtTime(v,AC.currentTime,.03)}};
+}
+function seekbar(a,r,lab){
+  let drag=false;
+  const upd=()=>{
+    const d=a.duration;lab.textContent=fmt(a.currentTime)+' / '+fmt(d);
+    if(!drag&&isFinite(d)&&d>0){r.value=a.currentTime/d*1000;fill(r)}
+  };
+  ['timeupdate','loadedmetadata','emptied'].forEach(v=>a.addEventListener(v,upd));
+  a.addEventListener('emptied',()=>{r.value=0;fill(r)});
+  r.addEventListener('pointerdown',()=>drag=true);
+  ['pointerup','pointercancel'].forEach(v=>r.addEventListener(v,()=>drag=false));
+  r.addEventListener('input',()=>{if(isFinite(a.duration)){a.currentTime=r.value/1000*a.duration;upd()}});
+}
+function toggle(a,c,vol,fade,st){
+  AC.resume();clearTimeout(st.t);const n=AC.currentTime,g=c.g.gain;g.cancelScheduledValues(n);
+  if(a.paused){
+    if(fade){g.setValueAtTime(0,n);g.linearRampToValueAtTime(vol,n+FADE)}else g.setValueAtTime(vol,n);
+    a.play();
+  }else if(fade){
+    g.setValueAtTime(g.value,n);g.linearRampToValueAtTime(0,n+FADE);st.t=setTimeout(()=>a.pause(),FADE*1000);
+  }else a.pause();
+}
+function fadeStop(a,c,st){
+  if(a.paused)return;clearTimeout(st.t);
+  const g=c.g.gain,n=AC.currentTime;g.cancelScheduledValues(n);g.setValueAtTime(g.value,n);g.linearRampToValueAtTime(0,n+FADE);
+  st.t=setTimeout(()=>a.pause(),FADE*1000);
+}
+function dropzone(el,fn){
+  ['dragenter','dragover'].forEach(v=>el.addEventListener(v,e=>{e.preventDefault();el.classList.add('hot')}));
+  ['dragleave','drop'].forEach(v=>el.addEventListener(v,e=>{e.preventDefault();el.classList.remove('hot')}));
+  el.addEventListener('drop',e=>fn(e.dataTransfer.files));
+}
+const audioOnly=fs=>[...fs].filter(f=>f.type.startsWith('audio/'));
+const baseName=f=>f.name.replace(/\.[^.]+$/,'');
+
+/* Sons e efeitos (cards) */
+function addLocal(file,id,cfg){
+  const isNew=!id;id=id||uid();
+  cfg=Object.assign({vol:70,loop:false,fade:true,muffle:false,echo:false},cfg||{});
+  if(isNew){keep();libAdd(id,file,'sound')}
+  const a=new Audio(URL.createObjectURL(file)),c=chain(a),st={t:0};
+  const card=document.createElement('div');card.className='card';
+  card.innerHTML=`<div class="name"></div>
+  <div class="row"><button class="p">Tocar</button><button class="l">Repetir</button><button class="f on">Fade</button><button class="x" title="Tira da tela. O arquivo continua na Biblioteca.">Tirar</button></div>
+  <div class="row"><input type="range" class="s" min="0" max="1000" value="0"><span class="muted tm">0:00 / 0:00</span></div>
+  <div class="row"><button class="m">Abafado</button><button class="e">Eco</button></div>
+  <div class="row"><span>Volume</span><input type="range" class="v" min="0" max="100" value="70"></div>`;
+  const q=s=>card.querySelector(s);let fade=cfg.fade;
+  q('.name').textContent=baseName(file);q('.name').title=file.name;
+  q('.v').value=cfg.vol;c.g.gain.value=cfg.vol/100;q('.f').classList.toggle('on',fade);
+  if(cfg.loop){a.loop=true;q('.l').classList.add('on')}
+  if(cfg.muffle){q('.m').classList.add('on');c.muffle(true)}
+  if(cfg.echo){q('.e').classList.add('on');c.echo(true)}
+  seekbar(a,q('.s'),q('.tm'));
+  q('.p').onclick=()=>toggle(a,c,q('.v').value/100,fade,st);
+  a.onplay=()=>{q('.p').textContent='Parar';card.classList.add('playing');if(typeof midiSyncLeds==='function')midiSyncLeds()};
+  a.onpause=a.onended=()=>{q('.p').textContent='Tocar';card.classList.remove('playing');if(typeof midiSyncLeds==='function')midiSyncLeds()};
+  q('.v').oninput=e=>{c.vol(e.target.value/100);saveSoon()};
+  q('.l').onclick=e=>{a.loop=!a.loop;e.target.classList.toggle('on',a.loop);saveSoon()};
+  q('.f').onclick=e=>{fade=!fade;e.target.classList.toggle('on',fade);saveSoon()};
+  q('.m').onclick=e=>{c.muffle(e.target.classList.toggle('on'));saveSoon()};
+  q('.e').onclick=e=>{c.echo(e.target.classList.toggle('on'));saveSoon()};
+  const tirar=()=>{a.pause();URL.revokeObjectURL(a.src);card.remove();$('#empty').style.display=$('#grid').children.length?'none':'';libDirty();saveSoon()};
+  q('.x').onclick=()=>{tirar();if(typeof midiRenderMappings==='function')midiRenderMappings()};card._tirar=tirar;card._id=id;card._playing=()=>!a.paused;
+  card._fadeOut=()=>fadeStop(a,c,st);card._dispose=()=>{a.pause();URL.revokeObjectURL(a.src)};
+  card._get=()=>({id,name:file.name,vol:+q('.v').value,loop:a.loop,fade,muffle:q('.m').classList.contains('on'),echo:q('.e').classList.contains('on')});
+  card._stop=()=>a.pause();
+  $('#grid').appendChild(card);fill(q('.v'));$('#empty').style.display='none';
+  if(typeof midiRenderMappings==='function')midiRenderMappings();
+  if(typeof midiSyncLeds==='function')midiSyncLeds();
+  libDirty();saveSoon();
+}
+$('#pick').onclick=()=>$('#file').click();
+$('#file').onchange=e=>{audioOnly(e.target.files).forEach(f=>addLocal(f));e.target.value=''};
+dropzone($('#drop'),fs=>audioOnly(fs).forEach(f=>addLocal(f)));
+
+/* Playlist local (um único player com fila, efeitos e barra de tempo) */
+const pa=new Audio(),pc=chain(pa),pl=[],pst={t:0};
+let pcur=-1,ploop=0,pfade=false;
+const pvol=()=>$('#pvol').value/100;
+seekbar(pa,$('#pseek'),$('#ptime'));
+const pmove=(from,i)=>{const c=pl[pcur];pl.splice(i,0,pl.splice(from,1)[0]);pcur=pl.indexOf(c);prender()};
+function prender(){
+  renderList($('#pqueue'),pl,pcur,it=>it.name,pplay,i=>{const c=pl[pcur];pl.splice(i,1);pcur=pl.indexOf(c);prender()},pmove,'Tirar');
+  libDirty();saveSoon();
+}
+function pplay(i){
+  if(!pl[i])return;pcur=i;AC.resume();clearTimeout(pst.t);
+  pa.src=pl[i].url;pa.loop=ploop===2;
+  const n=AC.currentTime,g=pc.g.gain;g.cancelScheduledValues(n);
+  if(pfade){g.setValueAtTime(0,n);g.linearRampToValueAtTime(pvol(),n+FADE)}else g.setValueAtTime(pvol(),n);
+  pa.play();prender();
+}
+function pnext(auto){
+  if(!pl.length)return;let n=pcur+1;
+  if(n>=pl.length){if(ploop===1||!auto)n=0;else return}
+  pplay(n);
+}
+pa.onended=()=>pnext(true);
+pa.onplay=()=>{$('#ppp').textContent='Pausar';if(typeof midiSyncLeds==='function')midiSyncLeds()};
+pa.onpause=()=>{$('#ppp').textContent='Tocar';if(typeof midiSyncLeds==='function')midiSyncLeds()};
+const addTracks=fs=>{
+  keep();
+  audioOnly(fs).forEach(f=>{const id=uid();libAdd(id,f,'music');pl.push({id,name:baseName(f),url:libUrl(id)})});
+  prender();
+};
+$('#ppick').onclick=()=>$('#pfile').click();
+$('#pfile').onchange=e=>{addTracks(e.target.files);e.target.value=''};
+dropzone($('#pdrop'),addTracks);
+$('#ppp').onclick=()=>{if(pcur<0){pplay(0);return}toggle(pa,pc,pvol(),pfade,pst)};
+$('#pnext').onclick=()=>pnext(false);
+$('#pprev').onclick=()=>{if(pl.length)pplay((pcur-1+pl.length)%pl.length)};
+$('#ploop').onclick=e=>{ploop=(ploop+1)%3;pa.loop=ploop===2;e.target.textContent='Repetir: '+LOOPS[ploop];e.target.classList.toggle('on',ploop>0)};
+$('#pvol').oninput=e=>pc.vol(e.target.value/100);
+$('#pf').onclick=e=>{pfade=!pfade;e.target.classList.toggle('on',pfade)};
+$('#pm').onclick=e=>pc.muffle(e.target.classList.toggle('on'));
+$('#pe').onclick=e=>pc.echo(e.target.classList.toggle('on'));
+
+/* ---------- YouTube (player embutido + fila) ---------- */
+let player,ready=false,queue=[],cur=-1,loopMode=2,wantAuto=false;
+const LOOPS=['desligado','fila inteira','só esta faixa'];
+const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';document.head.appendChild(s);
+window.onYouTubeIframeAPIReady=()=>{
+  player=new YT.Player('yt',{width:'100%',height:'100%',playerVars:{playsinline:1,rel:0},
+    events:{onReady:()=>{ready=true;ytApply();if(wantAuto){wantAuto=false;play(0)}},onStateChange:onState,onError:onErr}});
+};
+function ytApply(){if(ready)player.setVolume(Math.round($('#yv').value*mv))}
+$('#yv').addEventListener('input',ytApply);
+const msg=t=>$('#ytmsg').textContent=t;
+
+const ymove=(from,i)=>{const c=queue[cur];queue.splice(i,0,queue.splice(from,1)[0]);cur=queue.indexOf(c);render()};
+function render(){
+  renderList($('#queue'),queue,cur,it=>it.title,play,i=>{const c=queue[cur];queue.splice(i,1);cur=queue.indexOf(c);render()},ymove);
+  $('#qhint').style.display=queue.length?'':'none';
+  saveSoon();
+}
+function play(i){if(!ready||!queue[i])return;cur=i;player.loadVideoById(queue[i].id);ytApply();render();msg('')}
+function next(auto){
+  if(!queue.length)return;let n=cur+1;
+  if(n>=queue.length){if(loopMode===1||!auto)n=0;else return}
+  play(n);
+}
+function onState(e){
+  const S=YT.PlayerState;
+  if(e.data===S.ENDED){if(loopMode===2){player.seekTo(0);player.playVideo()}else next(true)}
+  $('#pp').textContent=e.data===S.PLAYING?'Pausar':'Tocar';
+  if(typeof midiSyncLeds==='function')midiSyncLeds();
+}
+function onErr(){
+  msg('Este vídeo não pode ser tocado aqui (embed bloqueado ou indisponível). Pulando.');
+  if(queue.length>1)setTimeout(()=>next(true),1500);
+}
+function autoStart(){
+  $('#yv').value=30;fill($('#yv'));
+  if(!ready){wantAuto=true;return}
+  play(0);
+  setTimeout(()=>{if([-1,5].includes(player.getPlayerState()))msg('O navegador bloqueou o início automático. Clique em Tocar.')},3000);
+}
+async function addLink(url){
+  const m=url.match(/(?:v=|youtu\.be\/|embed\/|shorts\/|music\.youtube\.com\/watch\?v=)([\w-]{11})/);
+  if(!m){msg('Link não reconhecido: '+url);return}
+  const first=!queue.length;
+  const it={id:m[1],title:'Carregando título... ('+m[1]+')'};queue.push(it);render();if(first)autoStart();
+  try{
+    const r=await fetch('https://www.youtube.com/oembed?format=json&url='+encodeURIComponent('https://www.youtube.com/watch?v='+m[1]));
+    it.title=(await r.json()).title;
+  }catch(_){it.title='Vídeo '+m[1]}
+  render();
+}
+$('#add').onclick=()=>{
+  const v=$('#link').value.trim().split(/\s+/).filter(Boolean);
+  if(!v.length)return;v.forEach(addLink);$('#link').value='';
+};
+$('#link').onkeydown=e=>{if(e.key==='Enter')$('#add').click()};
+$('#pp').onclick=()=>{
+  if(!ready)return;
+  if(cur<0){play(0);return}
+  player.getPlayerState()===YT.PlayerState.PLAYING?player.pauseVideo():player.playVideo();
+};
+$('#next').onclick=()=>next(false);
+$('#prev').onclick=()=>{if(queue.length)play((cur-1+queue.length)%queue.length)};
+$('#loopb').onclick=e=>{loopMode=(loopMode+1)%3;e.target.textContent='Repetir: '+LOOPS[loopMode];e.target.classList.toggle('on',loopMode>0)};
+
+/* ---------- Lista de faixas (usada pelo YouTube e pela playlist) ---------- */
+let ldrag=null,wdrag=null;
+function renderList(ul,items,cur,label,play,remove,move,rm){
+  ul.innerHTML='';
+  items.forEach((it,i)=>{
+    const li=document.createElement('li');li.draggable=true;li.className=i===cur?'cur':'';
+    li.innerHTML='<span class="ico"></span><span class="t"></span><button></button>';
+    li.querySelector('button').textContent=rm||'Remover';
+    li.querySelector('.t').textContent=label(it);li.title=label(it);
+    li.onclick=e=>{if(e.target.tagName!=='BUTTON')play(i)};
+    li.querySelector('button').onclick=()=>remove(i);
+    li.ondragstart=()=>{ldrag={ul,i}};
+    li.ondragend=()=>{ldrag=null};
+    li.ondragover=e=>{if(ldrag&&ldrag.ul===ul){e.preventDefault();li.classList.add('over')}};
+    li.ondragleave=()=>li.classList.remove('over');
+    li.ondrop=e=>{if(ldrag&&ldrag.ul===ul){e.preventDefault();move(ldrag.i,i)}};
+    ul.appendChild(li);
+  });
+}
+
+/* ---------- Painéis: reordenar (arrastar o título) e redimensionar (canto) ---------- */
+/* A ordem usa a propriedade CSS order: o DOM não é movido, então o player do YouTube não recarrega. */
+const board=$('#board'),LKEY='rpgdeck-layout',widgets=[...board.querySelectorAll('.w')];
+let order=widgets.map(w=>w.id);
+const applyOrder=()=>order.forEach((id,i)=>{document.getElementById(id).style.order=i});
+function saveLayout(){
+  try{localStorage.setItem(LKEY,JSON.stringify({order,
+    size:Object.fromEntries(widgets.filter(x=>x.style.width).map(x=>[x.id,[x.style.width,x.style.height]]))}))}catch(_){}
+}
+function endDrag(){
+  wdrag=null;document.body.classList.remove('wdragging');
+  widgets.forEach(x=>{x.draggable=false;x.classList.remove('wover','wdrag')});
+}
+window.addEventListener('pointerup',()=>widgets.forEach(x=>x.draggable=false));
+document.addEventListener('dragend',endDrag);
+document.addEventListener('dragstart',e=>{if(e.target.tagName==='INPUT')e.preventDefault()});
+widgets.forEach(w=>{
+  const h=w.querySelector('h2'),body=document.createElement('div');body.className='wb';
+  while(h.nextSibling)body.appendChild(h.nextSibling);
+  w.appendChild(body);
+  const rz=document.createElement('div');rz.className='rz';rz.title='Arraste para redimensionar. Duplo clique restaura o tamanho.';w.appendChild(rz);
+  h.title='Arraste para reordenar';
+  h.addEventListener('pointerdown',()=>{w.draggable=true});
+  w.addEventListener('dragstart',e=>{
+    if(e.target!==w)return;wdrag=w;w.classList.add('wdrag');document.body.classList.add('wdragging');
+    e.dataTransfer.setData('text/plain','painel');e.dataTransfer.effectAllowed='move';
+  });
+  w.addEventListener('dragover',e=>{if(wdrag&&wdrag!==w){e.preventDefault();w.classList.add('wover')}});
+  w.addEventListener('dragleave',e=>{if(!w.contains(e.relatedTarget))w.classList.remove('wover')});
+  w.addEventListener('drop',e=>{
+    if(!wdrag||wdrag===w)return;e.preventDefault();
+    const r=w.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2);
+    const before=Math.abs(dx/r.width)>Math.abs(dy/r.height)?dx<0:dy<0;
+    order=order.filter(id=>id!==wdrag.id);
+    const k=order.indexOf(w.id);order.splice(before?k:k+1,0,wdrag.id);
+    applyOrder();endDrag();saveLayout();
+  });
+  rz.addEventListener('pointerdown',e=>{
+    e.preventDefault();rz.setPointerCapture(e.pointerId);
+    const r=w.getBoundingClientRect(),sx=e.clientX,sy=e.clientY;w.classList.add('resizing');
+    rz.onpointermove=ev=>{
+      w.style.flex='none';
+      w.style.width=Math.min(board.clientWidth-44,Math.max(280,r.width+ev.clientX-sx))+'px';
+      w.style.height=Math.max(160,r.height+ev.clientY-sy)+'px';
+    };
+    rz.onpointerup=()=>{rz.onpointermove=rz.onpointerup=null;w.classList.remove('resizing');saveLayout()};
+  });
+  rz.addEventListener('dblclick',()=>{w.style.flex=w.style.width=w.style.height='';saveLayout()});
+});
+try{
+  const L=JSON.parse(localStorage.getItem(LKEY)||'null');
+  if(L){
+    if(Array.isArray(L.order)){
+      const ids=L.order.filter(id=>widgets.some(w=>w.id===id));
+      widgets.forEach(w=>{if(!ids.includes(w.id))ids.push(w.id)});order=ids;
+    }
+    for(const id in (L.size||{})){const x=document.getElementById(id);if(x){x.style.flex='none';x.style.width=L.size[id][0];x.style.height=L.size[id][1]}}
+  }
+}catch(_){}
+applyOrder();
+
+/* ---------- Janela flutuante (Document Picture-in-Picture) ---------- */
+/* Os controles vão para uma janela flutuante; o áudio e o player do YouTube ficam nesta aba, que fica preta. */
+let pip=null,moved=[];
+if(!('documentPictureInPicture' in window)){
+  $('#pipb').disabled=true;
+  $('#pipb').title='Seu navegador não suporta a janela flutuante. Use o Chrome ou o Edge atualizados.';
+}
+function moveTo(node,to){moved.push({node,parent:node.parentNode,next:node.nextSibling});to.appendChild(node)}
+async function openPip(){
+  if(pip){pip.focus();return}
+  try{pip=await documentPictureInPicture.requestWindow({width:480,height:760})}
+  catch(err){pip=null;alert('Não foi possível abrir a janela flutuante: '+err.message);return}
+  const pd=pip.document;
+  [...document.styleSheets].forEach(ss=>{
+    try{const s=pd.createElement('style');s.textContent=[...ss.cssRules].map(r=>r.cssText).join('\n');pd.head.appendChild(s)}catch(_){}
+  });
+  const x=pd.createElement('style');
+  x.textContent='body{padding:12px;overflow:auto}.pw{margin-bottom:12px}.pw h2{cursor:default}.pw h2::after{content:none}.pipbar .master{margin:0 0 12px;width:auto}';
+  pd.head.appendChild(x);pd.title='RPG Sound Deck';
+  const bar=pd.createElement('div');bar.className='pipbar';pd.body.appendChild(bar);
+  moveTo(document.querySelector('.master'),bar);
+  order.forEach(id=>{
+    const w=document.getElementById(id),pw=pd.createElement('section'),wb=pd.createElement('div'),h=pd.createElement('h2');
+    pw.className='w pw';wb.className='wb';h.textContent=w.querySelector('h2').textContent;
+    pw.appendChild(h);pw.appendChild(wb);pd.body.appendChild(pw);
+    [...w.querySelector('.wb').children].forEach(n=>{if(n.id!=='ytbox')moveTo(n,wb)});
+  });
+  pipDoc=pd;
+  pd.addEventListener('input',e=>{if(e.target.type==='range')fill(e.target)});
+  pd.addEventListener('click',midiHandleShiftClick,true);
+  pd.addEventListener('dragstart',e=>{if(e.target.tagName==='INPUT')e.preventDefault()});
+  document.body.classList.add('black');
+  pip.addEventListener('pagehide',closePip);
+}
+function closePip(){
+  if(!pip)return;
+  moved.reverse().forEach(m=>m.parent.insertBefore(m.node,m.next));
+  moved=[];pipDoc=null;pip=null;document.body.classList.remove('black');
+}
+$('#pipb').onclick=openPip;
+$('#blackout').ondblclick=()=>{if(pip){const w=pip;w.close();closePip()}};
+
+/* ---------- Biblioteca salva no navegador (IndexedDB) ---------- */
+/* Banco "rpgdeck": 'files' guarda os áudios; 'meta' guarda a chave 'state' com ordem, volumes, efeitos e fila do YouTube. */
+const DB=new Promise((ok,fail)=>{
+  const r=indexedDB.open('rpgdeck',1);
+  r.onupgradeneeded=()=>{r.result.createObjectStore('files',{keyPath:'id'});r.result.createObjectStore('meta')};
+  r.onsuccess=()=>ok(r.result);r.onerror=()=>fail(r.error);
+});
+DB.catch(()=>{});
+const tx=(store,mode,fn)=>DB.then(db=>new Promise((ok,fail)=>{
+  const t=db.transaction(store,mode),req=fn(t.objectStore(store));
+  t.oncomplete=()=>ok(req&&req.result);t.onerror=t.onabort=()=>fail(t.error);
+}));
+const dbPut=(id,f,kind)=>tx('files','readwrite',s=>s.put({id,name:f.name,type:f.type,kind,blob:f}));
+const dbGet=id=>tx('files','readonly',s=>s.get(id));
+const dbDel=id=>tx('files','readwrite',s=>s.delete(id));
+const metaSet=(k,v)=>tx('meta','readwrite',s=>s.put(v,k));
+const metaGet=k=>tx('meta','readonly',s=>s.get(k));
+const dbClear=()=>DB.then(db=>new Promise((ok,fail)=>{
+  const t=db.transaction(['files','meta'],'readwrite');
+  t.objectStore('files').clear();t.objectStore('meta').clear();t.oncomplete=ok;t.onerror=()=>fail(t.error);
+}));
+const uid=()=>crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2);
+let warned=false,loaded=false,saveT;
+const warn=()=>{if(!warned){warned=true;alert('Não consegui salvar este arquivo no navegador (sem espaço ou armazenamento bloqueado). Ele funciona nesta sessão, mas não será lembrado.')}};
+async function keep(){
+  try{if(navigator.storage&&navigator.storage.persist&&!(await navigator.storage.persisted()))await navigator.storage.persist()}catch(_){}
+}
+async function usage(){
+  try{const e=await navigator.storage.estimate();$('#usage').textContent='Armazenamento usado: '+(e.usage/1048576).toFixed(1)+' MB'}catch(_){}
+}
+async function saveState(){
+  if(!loaded)return;
+  try{
+    await metaSet('state',{v:1,
+      sounds:[...$('#grid').children].map(c=>c._get&&c._get()).filter(Boolean),
+      playlist:pl.map(({id,name})=>({id,name})),
+      yt:{queue:queue.map(({id,title})=>({id,title})),loop:loopMode},
+      set:{mv:$('#mv').value,yv:$('#yv').value,pvol:$('#pvol').value,ploop,pfade,
+        pm:$('#pm').classList.contains('on'),pe:$('#pe').classList.contains('on')}});
+    usage();
+  }catch(_){}
+}
+const saveSoon=()=>{clearTimeout(saveT);saveT=setTimeout(saveState,400)};
+['#mv','#yv','#pvol'].forEach(s=>$(s).addEventListener('input',saveSoon));
+['#pf','#pm','#pe','#ploop','#loopb'].forEach(s=>$(s).addEventListener('click',saveSoon));
+
+/* ---------- Biblioteca (todos os arquivos) e cenas ---------- */
+/* Um arquivo pode estar na biblioteca sem estar na tela. "Tirar" só tira da tela; "Apagar" remove da biblioteca. */
+const lib=new Map();   // id -> {id,name,kind:'music'|'sound',size,file,url?}
+const scenes=[];let activeScene=null,loading=false,libT,ytT=null;
+const setR=(sel,v)=>{if(v!=null){$(sel).value=v;fill($(sel))}};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const dbPutRec=r=>tx('files','readwrite',s=>s.put(r));
+function libAdd(id,file,kind){
+  lib.set(id,{id,name:file.name,kind,size:file.size,file});
+  dbPut(id,file,kind).catch(warn);libDirty();
+}
+function libUrl(id){const e=lib.get(id);return e.url||(e.url=URL.createObjectURL(e.file))}
+function libDirty(){clearTimeout(libT);libT=setTimeout(renderLib,120)}
+function arm(btn,fn){
+  btn.onclick=()=>{
+    if(btn.dataset.arm){clearTimeout(btn._t);fn();return}
+    const old=btn.textContent;btn.dataset.arm='1';btn.textContent='Confirmar?';
+    btn._t=setTimeout(()=>{delete btn.dataset.arm;btn.textContent=old},3000);
+  };
+}
+function toggleOnScreen(e,on){
+  if(e.kind==='music'){
+    if(on){const i=pl.findIndex(p=>p.id===e.id);if(i>=0){const c=pl[pcur];pl.splice(i,1);pcur=pl.indexOf(c);prender()}}
+    else{pl.push({id:e.id,name:e.name,url:libUrl(e.id)});prender()}
+  }else if(on){const c=[...$('#grid').children].find(x=>x._id===e.id);if(c)c._tirar()}
+  else addLocal(e.file,e.id,{});
+}
+function libDelete(id){
+  const e=lib.get(id);if(!e)return;
+  const i=pl.findIndex(p=>p.id===id);
+  if(i>=0){const c=pl[pcur];if(i===pcur)pa.pause();pl.splice(i,1);pcur=pl.indexOf(c);prender()}
+  [...$('#grid').children].filter(x=>x._id===id).forEach(x=>x._tirar());
+  if(e.url)URL.revokeObjectURL(e.url);
+  lib.delete(id);dbDel(id).catch(()=>{});libDirty();saveSoon();if(typeof midiRenderMappings==='function')midiRenderMappings();
+}
+function renderLib(){
+  const root=$('#liblist');if(!root)return;root.innerHTML='';
+  const onPl=new Set(pl.map(p=>p.id)),onSd=new Set([...$('#grid').children].map(c=>c._id)),items=[...lib.values()];
+  const nm=items.filter(e=>e.kind==='music').length;
+  $('#libinfo').textContent=items.length?nm+' músicas, '+(items.length-nm)+' sons':'';
+  $('#libempty').style.display=items.length?'none':'';
+  [['music','Músicas'],['sound','Sons']].forEach(([kind,title])=>{
+    const list=items.filter(e=>e.kind===kind);if(!list.length)return;
+    const h=document.createElement('div');h.className='muted libh';h.textContent=title;root.appendChild(h);
+    list.forEach(e=>{
+      const on=kind==='music'?onPl.has(e.id):onSd.has(e.id),row=document.createElement('div');
+      row.className='librow'+(on?' on':'');
+      row.innerHTML='<span class="t"></span><span class="muted"></span><button class="tg"></button><button class="ap">Apagar</button>';
+      row.querySelector('.t').textContent=e.name;row.title=e.name;
+      row.children[1].textContent=(e.size/1048576).toFixed(1)+' MB';
+      const tg=row.querySelector('.tg');tg.textContent=on?'Tirar da tela':'Adicionar';
+      tg.onclick=()=>toggleOnScreen(e,on);
+      arm(row.querySelector('.ap'),()=>libDelete(e.id));
+      root.appendChild(row);
+    });
+  });
+}
+
+/* Cenas: foto da mesa (só referências e configurações; os áudios ficam na biblioteca) */
+const saveScenes=()=>metaSet('scenes',scenes).catch(()=>{});
+const ytPlaying=()=>ready&&player.getPlayerState()===YT.PlayerState.PLAYING;
+function ytRamp(from,to,ms,done){
+  clearInterval(ytT);
+  if(!ready){if(done)done();return}
+  const n=Math.max(1,Math.round(ms/50));let i=0;
+  ytT=setInterval(()=>{i++;player.setVolume(Math.round(from+(to-from)*i/n));if(i>=n){clearInterval(ytT);if(done)done()}},50);
+}
+function snapshot(id,name){
+  const yp=ytPlaying(),pp=!pa.paused;
+  return {id,name,
+    yt:{queue:queue.map(({id,title})=>({id,title})),cur:yp?cur:-1,loop:loopMode,vol:+$('#yv').value,playing:yp},
+    pl:{ids:pl.map(p=>p.id),cur:pp?pcur:-1,vol:+$('#pvol').value,loop:ploop,fade:pfade,
+      muffle:$('#pm').classList.contains('on'),echo:$('#pe').classList.contains('on'),playing:pp},
+    sounds:[...$('#grid').children].map(c=>c._get&&c._get()).filter(Boolean)};
+}
+function applyScene(sc){
+  [...$('#grid').children].forEach(c=>{c._dispose&&c._dispose();c.remove()});
+  $('#empty').style.display='';
+  (sc.sounds||[]).forEach(sd=>{const e=lib.get(sd.id);if(e)addLocal(e.file,sd.id,sd)});
+  const P=sc.pl||{};
+  pa.pause();pl.length=0;
+  (P.ids||[]).forEach(id=>{const e=lib.get(id);if(e)pl.push({id,name:e.name,url:libUrl(id)})});
+  pcur=P.playing&&pl[P.cur]?P.cur:-1;
+  setR('#pvol',P.vol);pfade=P.fade!==false;$('#pf').classList.toggle('on',pfade);
+  $('#pm').classList.toggle('on',!!P.muffle);pc.muffle(!!P.muffle);
+  $('#pe').classList.toggle('on',!!P.echo);pc.echo(!!P.echo);
+  ploop=P.loop||0;pa.loop=ploop===2;$('#ploop').textContent='Repetir: '+LOOPS[ploop];$('#ploop').classList.toggle('on',ploop>0);
+  prender();
+  const Y=sc.yt||{};
+  queue.length=0;(Y.queue||[]).forEach(it=>queue.push({...it}));
+  cur=Y.playing&&queue[Y.cur]?Y.cur:-1;
+  setR('#yv',Y.vol);loopMode=Y.loop!=null?Y.loop:2;
+  $('#loopb').textContent='Repetir: '+LOOPS[loopMode];$('#loopb').classList.toggle('on',loopMode>0);
+  render();ytApply();
+  /* só a música toca sozinha; os sons ficam parados */
+  if(cur>=0&&ready){const tv=Math.round($('#yv').value*mv);play(cur);player.setVolume(0);ytRamp(0,tv,FADE*1000)}
+  if(pcur>=0)pplay(pcur);
+}
+async function loadScene(sc){
+  if(loading)return;loading=true;
+  try{
+    const cards=[...$('#grid').children],ytp=ytPlaying();
+    const any=ytp||!pa.paused||cards.some(c=>c._playing&&c._playing());
+    fadeStop(pa,pc,pst);cards.forEach(c=>c._fadeOut&&c._fadeOut());
+    if(ytp)ytRamp(Math.round($('#yv').value*mv),0,FADE*1000,()=>player.pauseVideo());
+    if(any)await sleep(FADE*1000+150);
+    applyScene(sc);activeScene=sc.id;renderScenes();
+  }finally{loading=false}
+}
+function renderScenes(){
+  const ul=$('#sclist');if(!ul)return;ul.innerHTML='';
+  $('#scempty').style.display=scenes.length?'none':'';
+  scenes.forEach((sc,i)=>{
+    const li=document.createElement('li');li.className=sc.id===activeScene?'cur':'';
+    li.innerHTML='<span class="ico"></span><span class="t"></span><button class="ba">Atualizar</button><button class="br">Renomear</button><button class="bd">Apagar</button>';
+    li.querySelector('.t').textContent=sc.name;li.title=sc.name;
+    li.onclick=e=>{if(e.target.tagName!=='BUTTON')loadScene(sc)};
+    li.querySelector('.ba').onclick=()=>{scenes[i]=snapshot(sc.id,sc.name);activeScene=sc.id;saveScenes();renderScenes()};
+    li.querySelector('.br').onclick=()=>{
+      const n=$('#scname').value.trim();
+      if(!n){$('#scname').placeholder='Digite o novo nome e clique em Renomear';$('#scname').focus();return}
+      sc.name=n;$('#scname').value='';$('#scname').placeholder='Nome da cena';saveScenes();renderScenes();
+    };
+    arm(li.querySelector('.bd'),()=>{scenes.splice(i,1);if(activeScene===sc.id)activeScene=null;saveScenes();renderScenes()});
+    ul.appendChild(li);
+  });
+}
+$('#scsave').onclick=()=>{
+  const sc=snapshot(uid(),$('#scname').value.trim()||'Cena '+(scenes.length+1));
+  scenes.push(sc);activeScene=sc.id;$('#scname').value='';saveScenes();renderScenes();
+};
+$('#scname').onkeydown=e=>{if(e.key==='Enter')$('#scsave').click()};
+
+/* Menu de ferramentas */
+$('#gear').onclick=e=>{e.stopPropagation();$('#menu').classList.toggle('open')};
+document.addEventListener('click',e=>{if(!e.target.closest('#menu'))$('#menu').classList.remove('open')});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#menu').classList.remove('open')});
+
+/* Restauração ao abrir */
+(async()=>{
+  try{
+    const recs=(await tx('files','readonly',s=>s.getAll()))||[];
+    const s=await metaGet('state');
+    const plIds=new Set(((s&&s.playlist)||[]).map(x=>x.id)),sdIds=new Set(((s&&s.sounds)||[]).map(x=>x.id));
+    for(const r of recs){
+      let kind=r.kind;
+      if(!kind){kind=sdIds.has(r.id)&&!plIds.has(r.id)?'sound':'music';dbPutRec(Object.assign({},r,{kind})).catch(()=>{})}
+      lib.set(r.id,{id:r.id,name:r.name,kind,size:r.blob.size,file:new File([r.blob],r.name,{type:r.type})});
+    }
+    const sc=await metaGet('scenes');if(sc)sc.forEach(x=>scenes.push(x));
+    if(s){
+      const S=s.set||{};
+      setR('#mv',S.mv);setR('#yv',S.yv);setR('#pvol',S.pvol);
+      mv=$('#mv').value/100;master.gain.value=mv;
+      if(S.pfade===false){pfade=false;$('#pf').classList.remove('on')}
+      if(S.pm){$('#pm').classList.add('on');pc.muffle(true)}
+      if(S.pe){$('#pe').classList.add('on');pc.echo(true)}
+      if(S.ploop!=null){ploop=S.ploop;pa.loop=ploop===2;$('#ploop').textContent='Repetir: '+LOOPS[ploop];$('#ploop').classList.toggle('on',ploop>0)}
+      if(s.yt){
+        if(s.yt.loop!=null){loopMode=s.yt.loop;$('#loopb').textContent='Repetir: '+LOOPS[loopMode];$('#loopb').classList.toggle('on',loopMode>0)}
+        (s.yt.queue||[]).forEach(it=>queue.push(it));render();
+      }
+      (s.playlist||[]).forEach(p=>{const e=lib.get(p.id);if(e)pl.push({id:p.id,name:e.name,url:libUrl(p.id)})});
+      prender();
+      (s.sounds||[]).forEach(sd=>{const e=lib.get(sd.id);if(e)addLocal(e.file,sd.id,sd)});
+    }
+  }catch(_){}
+  loaded=true;usage();renderLib();renderScenes();if(typeof midiRenderMappings==='function')midiRenderMappings();
+})();
+
+$('#clr').onclick=async()=>{
+  $('#menu').classList.remove('open');
+  if(!confirm('Apagar toda a biblioteca salva (arquivos de áudio, playlist, sons, cenas e fila do YouTube)? Isso não pode ser desfeito.'))return;
+  loaded=false;
+  [...$('#grid').children].forEach(c=>{c._dispose&&c._dispose();c.remove()});
+  $('#empty').style.display='';
+  pa.pause();pa.removeAttribute('src');pa.load();pl.length=0;pcur=-1;prender();
+  queue.length=0;cur=-1;render();if(ready)player.stopVideo();
+  lib.forEach(e=>{if(e.url)URL.revokeObjectURL(e.url)});lib.clear();
+  scenes.length=0;activeScene=null;renderScenes();libDirty();
+  try{await dbClear()}catch(_){}
+  loaded=true;saveState();
+};
+
+/* ---------- Controladora MIDI (Web MIDI API) ---------- */
+/* Mapeamento aprendido pelo usuário; funciona com USB-MIDI e dispositivos Bluetooth MIDI expostos pelo Windows. */
+let midiAccess=null,midiInput=null,midiOutput=null,midiLearning=null;
+let midiMappings={};
+try{midiMappings=JSON.parse(localStorage.getItem('rpgdeck-midi')||'{}')||{}}catch(_){}
+const midiSave=()=>{try{localStorage.setItem('rpgdeck-midi',JSON.stringify(midiMappings))}catch(_){}};
+const midiKey=(type,ch,num)=>`${type}:${ch}:${num}`;
+const midiDescribe=m=>m?`${m.type.toUpperCase()} · canal ${m.channel} · ${m.number}`:'Não configurado';
+
+function midiActions(){
+  const out=[
+    ['masterVol','Volume geral · slider'],
+    ['ytVol','Volume YouTube · slider'],
+    ['plVol','Volume playlist local · slider'],
+    ['ytToggle','YouTube · tocar / pausar'],
+    ['ytPrev','YouTube · faixa anterior'],
+    ['ytNext','YouTube · próxima faixa'],
+    ['plToggle','Playlist local · tocar / pausar'],
+    ['plPrev','Playlist local · faixa anterior'],
+    ['plNext','Playlist local · próxima faixa'],
+    ['stopAll','PARAR TUDO · emergência']
+  ];
+  [...$('#grid').children].forEach(c=>{
+    if(c._id){
+      const name=c.querySelector('.name')?.textContent||'Som';
+      out.push([`soundVol:${c._id}`,`Volume · ${name}`]);
+      out.push([`soundToggle:${c._id}`,`Disparar / parar · ${name}`]);
+      out.push([`soundLoop:${c._id}`,`Repetir · ${name}`]);
+      out.push([`soundFade:${c._id}`,`Fade · ${name}`]);
+      out.push([`soundMuffle:${c._id}`,`Abafado · ${name}`]);
+      out.push([`soundEcho:${c._id}`,`Eco · ${name}`]);
+    }
+  });
+  return out;
+}
+function midiRenderMappings(){
+  const root=$('#midiMappings');if(!root)return;
+  root.innerHTML='';
+  midiActions().forEach(([id,label])=>{
+    const row=document.createElement('div');row.className='librow';
+    const name=document.createElement('span');name.className='midi-label';name.textContent=label;
+    const map=document.createElement('span');map.className='muted midi-map';map.textContent=midiDescribe(midiMappings[id]);
+    const learn=document.createElement('button');learn.textContent=midiLearning===id?'Aguardando…':'Aprender';
+    if(midiLearning===id)learn.classList.add('learning');
+    learn.onclick=()=>midiStartLearning(id);
+    const clear=document.createElement('button');clear.textContent='Limpar';
+    clear.disabled=!midiMappings[id];
+    clear.onclick=()=>{delete midiMappings[id];midiSave();midiRenderMappings()};
+    row.append(name,map,learn,clear);root.appendChild(row);
+  });
+}
+function midiActionForElement(el){
+  if(!el)return null;
+  const id=el.id;
+  const direct={mv:'masterVol',yv:'ytVol',pvol:'plVol',pp:'ytToggle',prev:'ytPrev',next:'ytNext',ppp:'plToggle',pprev:'plPrev',pnext:'plNext'};
+  if(direct[id])return direct[id];
+  const card=el.closest('.card');
+  if(card?._id){
+    const sid=card._id;
+    if(el.matches('.v'))return `soundVol:${sid}`;
+    if(el.matches('.p'))return `soundToggle:${sid}`;
+    if(el.matches('.l'))return `soundLoop:${sid}`;
+    if(el.matches('.f'))return `soundFade:${sid}`;
+    if(el.matches('.m'))return `soundMuffle:${sid}`;
+    if(el.matches('.e'))return `soundEcho:${sid}`;
+  }
+  return null;
+}
+function midiStartLearning(id){
+  if(!id)return;
+  midiLearning=id;
+  const label=midiActions().find(x=>x[0]===id)?.[1]||id;
+  $('#midiStatus').textContent=`Aguardando MIDI para: ${label}`;
+  const menu=$('#menu');if(menu&&!menu.classList.contains('open'))menu.classList.add('open');
+  midiRenderMappings();
+}
+// Shift+clique em um controle substitui o botão Aprender: não executa a ação do controle.
+function midiHandleShiftClick(e){
+  if(!e.shiftKey)return;
+  const el=e.target.closest?.('button,input[type="range"]');
+  if(!el)return;
+  const action=midiActionForElement(el);
+  if(!action)return;
+  e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
+  midiStartLearning(action);
+}
+document.addEventListener('click',midiHandleShiftClick,true);
+
+function midiSetInput(id){
+  if(midiInput)midiInput.onmidimessage=null;
+  midiInput=midiAccess?.inputs.get(id)||null;
+  if(midiInput){
+    midiInput.onmidimessage=midiMessage;
+    $('#midiStatus').textContent=`Conectada: ${midiInput.name||'Entrada MIDI'}. Use Shift + clique para mapear.`;
+  }else $('#midiStatus').textContent='Nenhuma entrada MIDI selecionada.';
+  midiRefreshInputs();
+}
+function midiRefreshInputs(){
+  const select=$('#midiInput');if(!select||!midiAccess)return;
+  const previous=midiInput?.id||select.value;
+  select.innerHTML='';
+  const inputs=[...midiAccess.inputs.values()];
+  if(!inputs.length){
+    const o=document.createElement('option');o.textContent='Nenhuma entrada encontrada';o.value='';select.append(o);
+    return;
+  }
+  inputs.forEach(input=>{
+    const o=document.createElement('option');o.value=input.id;o.textContent=input.name||input.id;select.append(o);
+  });
+  select.value=inputs.some(x=>x.id===previous)?previous:inputs[0].id;
+  if(!midiInput||midiInput.id!==select.value)midiSetInput(select.value);
+}
+async function midiConnect(){
+  if(!navigator.requestMIDIAccess){
+    $('#midiStatus').textContent='Este navegador não oferece Web MIDI. Use Chrome ou Edge atualizados em http://localhost:8000.';
+    return;
+  }
+  try{
+    midiAccess=await navigator.requestMIDIAccess({sysex:false});
+    midiAccess.onstatechange=()=>{midiRefreshInputs();midiRefreshOutputs()};
+    midiRefreshInputs();
+    midiRefreshOutputs();
+    if(!midiAccess.inputs.size)$('#midiStatus').textContent='Permissão concedida, mas nenhuma entrada MIDI foi encontrada. Confira USB/Bluetooth e tente novamente.';
+  }catch(err){
+    $('#midiStatus').textContent=`Não consegui acessar MIDI: ${err.message}. Confira a permissão do navegador.`;
+  }
+}
+function midiRefreshOutputs(){
+  const select=$('#midiOutput');if(!select||!midiAccess)return;
+  const previous=midiOutput?.id||select.value;
+  select.innerHTML='';
+  const outputs=[...midiAccess.outputs.values()];
+  const empty=document.createElement('option');empty.value='';empty.textContent=outputs.length?'Selecione a saída para os LEDs':'Nenhuma saída MIDI encontrada';select.append(empty);
+  outputs.forEach(output=>{const o=document.createElement('option');o.value=output.id;o.textContent=output.name||output.id;select.append(o)});
+  const preferred=outputs.find(o=>/smc.?mixer/i.test(o.name||''));
+  select.value=outputs.some(o=>o.id===previous)?previous:(preferred?.id||'');
+  midiSetOutput(select.value);
+}
+function midiSetOutput(id){
+  midiOutput=midiAccess?.outputs.get(id)||null;
+  midiSyncLeds();
+}
+// No modo DAW, cada LED Mute das trilhas responde a Note On/Off no mesmo número de nota.
+// Trilhas 1–2: YouTube/playlist; trilhas 3–8: os seis primeiros sons da área Sons.
+function midiLed(index,on){
+  if(!midiOutput)return;
+  const note=16+index;
+  try{midiOutput.send([0x90,note,on?127:0])}catch(_){ }
+}
+function midiSyncLeds(){
+  if(!midiOutput)return;
+  let ytPlaying=false;
+  try{ytPlaying=!!(ready&&player&&player.getPlayerState()===YT.PlayerState.PLAYING)}catch(_){ }
+  midiLed(0,ytPlaying);
+  midiLed(1,!!(pa&&!pa.paused&&pcur>=0));
+  const cards=[...$('#grid').children].filter(c=>c._id).slice(0,6);
+  for(let i=0;i<6;i++)midiLed(i+2,!!cards[i]?!!cards[i]._playing():false);
+}
+function midiMessage(event){
+  const d=event.data;if(!d||d.length<2)return;
+  const status=d[0],kind=status&0xF0,ch=(status&0x0F)+1;
+  let type,number,value;
+  if(kind===0xB0){type='cc';number=d[1];value=d[2]??0}
+  else if(kind===0x90||kind===0x80){type='note';number=d[1];value=kind===0x80?0:(d[2]??0)}
+  else if(kind===0xE0){type='pitch';number=0;value=(d[1]||0)+((d[2]||0)<<7)}
+  else return;
+  const key=midiKey(type,ch,number);
+  if(midiLearning){
+    // Captura o próximo controle. Ignora note-off para não aprender a soltura do botão.
+    if(type==='note'&&value===0)return;
+    const mode=type==='cc'&&(value===1||value===65)?'relative':'absolute';
+    midiMappings[midiLearning]={type,channel:ch,number,key,mode};
+    const learned=midiLearning;midiLearning=null;midiSave();midiRenderMappings();
+    const label=midiActions().find(x=>x[0]===learned)?.[1]||learned;
+    $('#midiStatus').textContent=`Mapeado: ${label} ← ${midiDescribe(midiMappings[learned])}`;
+    return;
+  }
+  Object.entries(midiMappings).forEach(([id,m])=>{
+    if(!m||m.key!==key)return;
+    const def=midiActions().find(x=>x[0]===id);
+    if(!def)return;
+    const isVolume=/Vol$/.test(id)||id.startsWith('soundVol:');
+    if(isVolume){
+      let normalized=type==='pitch'?value/16383:value/127;
+      if(m.mode==='relative'){
+        const delta=(value===1?1:value===65?-1:(value<64?1:-1))*0.025;
+        midiAdjustVolume(id,delta);
+      }else midiApplyVolume(id,normalized);
+    }else if(type==='cc'&&m.mode==='relative'){
+      // Cada passo do encoder executa a ação uma vez.
+      midiRunAction(id);
+    }else{
+      const pressed=type==='note'?value>0:value>64;
+      if(pressed&&!m._pressed)midiRunAction(id);
+      m._pressed=pressed;
+    }
+  });
+}
+function midiAdjustVolume(id,delta){
+  const el=midiVolumeElement(id);if(!el)return;
+  el.value=Math.max(+el.min,Math.min(+el.max,+el.value+delta*(+el.max- +el.min)));
+  el.dispatchEvent(new Event('input',{bubbles:true}));
+}
+function midiApplyVolume(id,value){
+  const el=midiVolumeElement(id);if(!el)return;
+  el.value=Math.round(+el.min+Math.max(0,Math.min(1,value))*(+el.max- +el.min));
+  el.dispatchEvent(new Event('input',{bubbles:true}));
+}
+function midiVolumeElement(id){
+  if(id==='masterVol')return $('#mv');
+  if(id==='ytVol')return $('#yv');
+  if(id==='plVol')return $('#pvol');
+  if(id.startsWith('soundVol:')){
+    const sid=id.slice('soundVol:'.length);
+    return [...$('#grid').children].find(c=>c._id===sid)?.querySelector('.v')||null;
+  }
+  return null;
+}
+function midiRunAction(id){
+  if(id==='ytToggle'){
+    if(!ready)return;
+    if(cur<0){if(queue.length)play(0)}
+    else player.getPlayerState()===YT.PlayerState.PLAYING?player.pauseVideo():player.playVideo();
+  }else if(id==='ytPrev')$('#prev').click();
+  else if(id==='ytNext')$('#next').click();
+  else if(id==='plToggle'){
+    if(pcur<0){if(pl.length)pplay(0)}else toggle(pa,pc,pvol(),pfade,pst);
+  }else if(id==='plPrev')$('#pprev').click();
+  else if(id==='plNext')$('#pnext').click();
+  else if(id==='stopAll'){
+    if(ready)player.pauseVideo();
+    pa.pause();[...$('#grid').children].forEach(c=>c._stop&&c._stop());
+  }else if(id.startsWith('soundToggle:')||id.startsWith('soundLoop:')||id.startsWith('soundFade:')||id.startsWith('soundMuffle:')||id.startsWith('soundEcho:')){
+    const [action,sid]=id.split(':');
+    const card=[...$('#grid').children].find(c=>c._id===sid);
+    const selector={soundToggle:'.p',soundLoop:'.l',soundFade:'.f',soundMuffle:'.m',soundEcho:'.e'}[action];
+    card?.querySelector(selector)?.click();
+  }
+}
+$('#midiConnect').onclick=midiConnect;
+$('#midiInput').onchange=e=>{if(midiAccess&&e.target.value)midiSetInput(e.target.value)};
+$('#midiOutput').onchange=e=>{if(midiAccess)midiSetOutput(e.target.value)};
+midiRenderMappings();
+</script>
+</body>
+</html>
